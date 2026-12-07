@@ -1,0 +1,148 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Wave - Music{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+<link rel="preload" as="script" href="{% static 'js/player.js' %}">
+<script>try{var _t=localStorage.getItem("waveTheme");if(_t)document.documentElement.dataset.theme=_t;var _a=localStorage.getItem("waveAccent");if(_a)document.documentElement.style.setProperty("--accent",_a)}catch(e){}</script>
+<script>window.__wavePending=[];document.addEventListener("click",function(e){if(window.__waveReady)return;var t=e.target.closest("[data-play],[data-play-all],[data-shuffle],[data-like],[data-like-yt]");if(t){window.__wavePending.push(t);t.classList.add("pending-play")}},true);</script>
+</head>
+<body>
+<form hidden>{% csrf_token %}</form>
+<aside class="sidebar">
+  <a class="brand" href="{% url 'home' %}"><span class="brand-mark">&#9835;</span> Wave</a>
+  <nav class="side-nav">
+    <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}active{% endif %}"><span>&#8962;</span> Home</a>
+    <a href="{% url 'explore' %}" class="{% if request.resolver_match.url_name == 'explore' or request.resolver_match.url_name == 'mood_detail' %}active{% endif %}"><span>&#9638;</span> Explore</a>
+    <a href="{% url 'library' %}" class="{% if request.resolver_match.url_name == 'library' %}active{% endif %}"><span>&#9636;</span> Library</a>
+    <a href="{% url 'search' %}" class="{% if request.resolver_match.url_name == 'search' %}active{% endif %}"><span>&#9906;</span> Search</a>
+  </nav>
+  <p class="side-heading">Playlists</p>
+  <nav class="side-playlists">
+    {% for p in sidebar_playlists %}<a href="{% url 'playlist_detail' p.slug %}">{{ p.title }}</a>{% endfor %}
+    {% if user.is_authenticated %}<a href="{% url 'import_youtube' %}">+ Import from YouTube</a>{% endif %}
+    <a href="{% url 'google_connect' %}">{% if ytm_connection %}YouTube Music: {{ ytm_connection.account_name }}{% else %}+ Connect YouTube Music{% endif %}</a>
+    <a href="{% url 'home_local' %}">Offline catalogue</a>
+  </nav>
+  <div class="side-auth">
+    {% if user.is_authenticated %}
+      <span class="user-chip">{{ user.username }}</span>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="ghost-btn">Log out</button></form>
+    {% else %}
+      <a class="pill-btn small" href="{% url 'login' %}">Log in</a>
+      <a class="ghost-btn" href="{% url 'register' %}">Sign up</a>
+    {% endif %}
+  </div>
+</aside>
+
+<header class="topbar">
+  <a class="brand" href="{% url 'home' %}"><span class="brand-mark">&#9835;</span> Wave</a>
+  <div class="topbar-actions">
+    <a class="icon-btn" href="{% url 'search' %}" aria-label="Search">&#9906;</a>
+    {% if user.is_authenticated %}<span class="avatar">{{ user.username|first|upper }}</span>{% else %}<a class="pill-btn small" href="{% url 'login' %}">Log in</a>{% endif %}
+  </div>
+</header>
+
+<main class="content">
+  {% if messages %}{% for m in messages %}<p class="flash">{{ m }}</p>{% endfor %}{% endif %}
+  {% block content %}{% endblock %}
+  <footer class="site-footer">Wave - an unofficial YouTube Music client built from your template. Streams play from YouTube Music; your MP3 uploads play from your library.</footer>
+</main>
+
+<div class="yt-wrap" id="ytWrap" hidden><div id="ytPlayer"></div><button id="ytClose" class="yt-close" aria-label="Hide video">&times;</button></div>
+<section class="player" id="player" aria-label="Music player">
+  <div class="player-progress"><input type="range" id="seek" min="0" max="100" value="0" step="0.1" aria-label="Seek"></div>
+  <div class="player-main">
+    <div class="player-cover c-violet" id="playerCover"><span id="playerInitials">W</span></div>
+    <div class="player-meta">
+      <strong id="playerTitle">Pick a song</strong>
+      <span id="playerArtist">Press play on any track</span>
+    </div>
+    <div class="eq" id="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="player-controls">
+      <button id="prevBtn" class="ctrl" aria-label="Previous">&#9198;</button>
+      <button id="playBtn" class="ctrl play" aria-label="Play or pause">&#9654;</button>
+      <button id="nextBtn" class="ctrl" aria-label="Next">&#9197;</button>
+    </div>
+    <span class="time" id="timeLabel">0:00 / 0:00</span>
+    <input type="range" id="volume" min="0" max="100" value="70" aria-label="Volume">
+    <button id="playerLike" class="ctrl like" aria-label="Like current song">&#9825;</button>
+    <button id="lyricsBtn" class="ctrl wide" aria-label="Lyrics">Lyrics</button>
+    <button id="queueBtn" class="ctrl wide" aria-label="Queue">Queue</button>
+    <button id="moreBtn" class="ctrl" aria-label="More options">&#8943;</button>
+  </div>
+</section>
+
+<script>try{var _w=JSON.parse(localStorage.getItem("wavePlayer"));if(_w&&_w.queue&&_w.queue[_w.index]){var _s=_w.queue[_w.index];document.getElementById("playerTitle").textContent=_s.title;document.getElementById("playerArtist").textContent=_s.artist;var _p=Math.floor(_w.position||0),_d=Math.floor(_s.duration||0);document.getElementById("timeLabel").textContent=Math.floor(_p/60)+":"+String(_p%60).padStart(2,"0")+" / "+Math.floor(_d/60)+":"+String(_d%60).padStart(2,"0");if(_s.thumb){var _c=document.getElementById("playerCover");_c.style.backgroundImage='url("'+_s.thumb+'")';document.getElementById("playerInitials").textContent=""}}}catch(e){}</script>
+<aside class="panel" id="lyricsPanel" hidden aria-label="Lyrics">
+  <div class="panel-head"><strong id="lyricsTitle">Lyrics</strong><span class="panel-src" id="lyricsSource"></span><button class="panel-close" data-close-panel="lyricsPanel" aria-label="Close lyrics">&times;</button></div>
+  <div class="panel-body lyrics-body" id="lyricsBody"><p class="muted">Play a song to see its lyrics.</p></div>
+</aside>
+
+<aside class="panel" id="queuePanel" hidden aria-label="Queue">
+  <div class="panel-head"><strong>Queue</strong><span class="panel-src" id="queueCount"></span><button class="panel-close" data-close-panel="queuePanel" aria-label="Close queue">&times;</button></div>
+  <div class="panel-body" id="queueList"><p class="muted">Nothing queued yet. Press play on any track.</p></div>
+</aside>
+
+<aside class="panel" id="morePanel" hidden aria-label="Player options">
+  <div class="panel-head"><strong>Options</strong><button class="panel-close" data-close-panel="morePanel" aria-label="Close options">&times;</button></div>
+  <div class="panel-body options-body">
+    <label class="opt-row"><span>Sleep timer</span>
+      <select id="sleepSelect">
+        <option value="0">Off</option><option value="end">End of track</option>
+        <option value="5">5 minutes</option><option value="10">10 minutes</option>
+        <option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">60 minutes</option>
+      </select></label>
+    <label class="opt-row"><span>Speed</span>
+      <select id="speedSelect">
+        <option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="1" selected>1x</option>
+        <option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="1.75">1.75x</option><option value="2">2x</option>
+      </select></label>
+    <div class="opt-row"><span>Current track</span>
+      <span class="opt-btns"><button id="downloadBtn" class="ghost-btn small">Download</button><button id="watchBtn" class="ghost-btn small">Watch video</button></span></div>
+    <div class="opt-row"><span>Audio</span>
+      <span class="opt-btns"><button id="audioBtn" class="ghost-btn small">Equalizer &amp; effects</button></span></div>
+    <label class="opt-row"><span>Theme</span>
+      <select id="themeSelect"><option value="dark">Dark</option><option value="black">Black</option><option value="light">Light</option></select></label>
+    <div class="opt-row"><span>Accent</span>
+      <span class="accent-dots">
+        <button class="accent-dot" data-accent="#ffffff" style="background:#ffffff" aria-label="White accent"></button>
+        <button class="accent-dot" data-accent="#7ee2a8" style="background:#7ee2a8" aria-label="Green accent"></button>
+        <button class="accent-dot" data-accent="#8b5cf6" style="background:#8b5cf6" aria-label="Violet accent"></button>
+        <button class="accent-dot" data-accent="#38bdf8" style="background:#38bdf8" aria-label="Blue accent"></button>
+        <button class="accent-dot" data-accent="#f472b6" style="background:#f472b6" aria-label="Pink accent"></button>
+        <button class="accent-dot" data-accent="#fbbf24" style="background:#fbbf24" aria-label="Amber accent"></button>
+      </span></div>
+  </div>
+</aside>
+
+<aside class="panel" id="audioPanel" hidden aria-label="Audio settings">
+  <div class="panel-head"><strong>Equalizer &amp; effects</strong><button class="panel-close" data-close-panel="audioPanel" aria-label="Close audio settings">&times;</button></div>
+  <div class="panel-body options-body">
+    <div class="eq-presets">
+      <button class="chip eq-preset" data-preset="flat">Flat</button>
+      <button class="chip eq-preset" data-preset="bass">Bass boost</button>
+      <button class="chip eq-preset" data-preset="treble">Treble</button>
+      <button class="chip eq-preset" data-preset="vocal">Vocal</button>
+      <button class="chip eq-preset" data-preset="electronic">Electronic</button>
+    </div>
+    <div id="eqSliders"></div>
+    <label class="opt-row"><span>Normalize volume</span><input type="checkbox" id="normalizeToggle"></label>
+    <label class="opt-row"><span>Skip silence</span><input type="checkbox" id="skipSilenceToggle"></label>
+    <p class="muted small">Equalizer, normalize and skip-silence apply to streamed and MP3 playback. Video (embed) playback keeps YouTube's own audio.</p>
+  </div>
+</aside>
+<audio id="audioEl" preload="metadata"></audio>
+
+<nav class="bottom-nav" aria-label="Main">
+  <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}active{% endif %}"><span>&#8962;</span>Home</a>
+  <a href="{% url 'explore' %}" class="{% if request.resolver_match.url_name == 'explore' or request.resolver_match.url_name == 'mood_detail' %}active{% endif %}"><span>&#9638;</span>Explore</a>
+  <a href="{% url 'library' %}" class="{% if request.resolver_match.url_name == 'library' %}active{% endif %}"><span>&#9636;</span>Library</a>
+  <a href="{% url 'search' %}" class="{% if request.resolver_match.url_name == 'search' %}active{% endif %}"><span>&#9906;</span>Search</a>
+</nav>
+<script src="{% static 'js/player.js' %}"></script>
+</body>
+</html>

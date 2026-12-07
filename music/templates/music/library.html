@@ -1,0 +1,64 @@
+{% extends "music/base.html" %}
+{% block title %}Library - Wave{% endblock %}
+{% block content %}
+<h1 class="page-title">Library</h1>
+<p><a class="pill-btn" href="{% url 'search' %}">Find songs on YouTube Music</a> <a class="pill-btn ghost" href="{% url 'home_local' %}">Offline catalogue</a></p>
+{% if ytm_connection %}
+<section class="library-card">
+  <h2>YouTube Music account</h2>
+  <p>{% if ytm_connection.photo_url %}<img class="ytm-avatar" src="{{ ytm_connection.photo_url }}" alt="">{% endif %} <strong>{{ ytm_connection.account_name }}</strong>{% if ytm_connection.channel_handle %} (@{{ ytm_connection.channel_handle }}){% endif %} · Last synced: {{ ytm_connection.last_synced_at|default:"just now" }}</p>
+  <form method="post" action="{% url 'ytm_sync_now' %}" class="inline-form">{% csrf_token %}<button class="pill-btn small" type="submit">Sync now</button></form>
+  <form method="post" action="{% url 'ytm_disconnect' %}" class="inline-form">{% csrf_token %}<button class="ghost-btn small" type="submit">Disconnect</button></form>
+  {% if ytm_error %}<p class="muted">{{ ytm_error }} <a href="{% url 'google_connect' %}">Reconnect Google</a></p>{% endif %}
+</section>
+{% if ytm_data %}
+<section>
+  <div class="section-head"><h2>Your YT Music playlists</h2></div>
+  <div class="album-grid">
+    {% for p in ytm_data.playlists %}<a class="album-card" href="{% url 'browse_page' p.browse_id %}"><span class="album-cover c-violet">{% if p.thumbnail %}<img src="{{ p.thumbnail }}" alt="" loading="lazy">{% else %}<strong>{{ p.title }}</strong>{% endif %}</span><strong>{{ p.title }}</strong><span>{% if p.count %}{{ p.count }} songs{% else %}Playlist{% endif %}</span></a>{% empty %}<p class="muted">No playlists on your account yet.</p>{% endfor %}
+  </div>
+</section>
+<section>
+  <div class="section-head"><h2>Liked on YouTube Music</h2><button class="pill-btn small" data-play-all data-target="ytmLikedQueue">&#9654; Play</button></div>
+  <div id="ytmLikedQueue" data-queue>
+    {% for item in ytm_data.liked %}{% include "music/_live_song_row.html" %}{% empty %}<p class="muted">No liked songs on your account yet.</p>{% endfor %}
+  </div>
+</section>
+{% if ytm_data.albums %}<section>
+  <div class="section-head"><h2>Albums in your library</h2></div>
+  <div class="album-grid">
+    {% for a in ytm_data.albums %}<a class="album-card" href="{% url 'browse_page' a.browse_id %}"><span class="album-cover c-violet">{% if a.thumbnail %}<img src="{{ a.thumbnail }}" alt="" loading="lazy">{% else %}<strong>{{ a.title }}</strong>{% endif %}</span><strong>{{ a.title }}</strong><span>{{ a.artist }}</span></a>{% endfor %}
+  </div>
+</section>{% endif %}
+{% if ytm_data.artists %}<section>
+  <div class="section-head"><h2>Artists in your library</h2></div>
+  <div class="chips">{% for a in ytm_data.artists %}<a class="chip" href="{% url 'browse_page' a.browse_id %}">{{ a.title }}</a>{% endfor %}</div>
+</section>{% endif %}
+{% endif %}
+{% else %}
+<section class="library-card">
+  <h2>Connect YouTube Music</h2>
+  <p class="muted">Sync your liked songs, playlists, albums and artists from your Google account — likes in Wave will sync back too.</p>
+  <p><a class="pill-btn" href="{% url 'google_connect' %}">Continue with Google</a></p>
+</section>
+{% endif %}
+<section class="library-card">
+  <h2>Your playlists</h2>
+  <form method="post" class="inline-form">{% csrf_token %}{{ form.title }}<button class="pill-btn" type="submit">Create</button></form>
+  <div class="album-grid">
+    {% for p in my_playlists %}<a class="album-card" href="{% url 'playlist_detail' p.slug %}"><span class="album-cover {{ p.cover_class }}"><strong>{{ p.title }}</strong></span><strong>{{ p.title }}</strong><span>{{ p.ordered_songs|length }} songs</span></a>{% empty %}<p class="muted">No playlists yet. Create one, then use the + button on any song.</p>{% endfor %}
+  </div>
+</section>
+<section>
+  <div class="section-head"><h2>Liked songs</h2><button class="pill-btn small" data-play-all data-target="likedQueue">&#9654; Play</button></div>
+  <div id="likedQueue" data-queue>
+    {% for song in liked %}{% include "music/_song_row.html" %}{% empty %}<p class="muted">Tap the heart on any song and it will live here.</p>{% endfor %}
+  </div>
+</section>
+<section>
+  <div class="section-head"><h2>Your MP3 uploads</h2></div>
+  <div data-queue>
+    {% for song in uploads %}{% include "music/_song_row.html" %}{% empty %}<p class="muted">No MP3s yet. Add them in Django admin under Music &gt; Songs &gt; Audio file.</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}

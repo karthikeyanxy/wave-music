@@ -1,0 +1,71 @@
+{% extends "music/base.html" %}
+{% block title %}Connect YouTube Music - Wave{% endblock %}
+{% block content %}
+<section class="auth-card wide">
+  <h1>Sign in with Google</h1>
+  <p class="muted">Connect your YouTube Music account to sync your liked songs, playlists, albums and artists into Wave — the same way Metrolist signs in. You approve Wave on Google's own page; Wave never sees your Google password, and the access token stays in a private file on this machine.</p>
+
+  {% if connection %}
+  <div class="library-card">
+    <h2>Connected</h2>
+    <p>{% if connection.photo_url %}<img class="ytm-avatar" src="{{ connection.photo_url }}" alt="">{% endif %} <strong>{{ connection.account_name }}</strong>{% if connection.channel_handle %} (@{{ connection.channel_handle }}){% endif %}</p>
+    <p class="muted">Last synced: {{ connection.last_synced_at|default:"just now" }}</p>
+    <form method="post" action="{% url 'ytm_sync_now' %}" class="inline-form">{% csrf_token %}<button class="pill-btn" type="submit">Sync now</button></form>
+    <form method="post" action="{% url 'ytm_disconnect' %}" class="inline-form">{% csrf_token %}<button class="ghost-btn" type="submit">Disconnect</button></form>
+  </div>
+  {% else %}
+  <div class="library-card">
+    <h2>One-time setup (about 3 minutes)</h2>
+    <ol class="steps">
+      <li>Open <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a> and create a project (any name).</li>
+      <li>Under <strong>APIs &amp; Services → Library</strong>, enable <strong>YouTube Data API v3</strong>.</li>
+      <li>Under <strong>APIs &amp; Services → OAuth consent screen</strong>, choose <strong>External</strong>, fill the required fields, and add your own Google account as a test user.</li>
+      <li>Under <strong>Credentials → Create credentials → OAuth client ID</strong>, choose application type <strong>TVs and Limited Input devices</strong>. Copy the client ID and client secret.</li>
+      <li>Paste them below and press <strong>Continue with Google</strong>. Google will show a short code — enter it on the page Wave opens, sign in, and approve.</li>
+    </ol>
+    <p class="muted">The client ID and secret are stored only in this app's local database. You can also set them as the <code>GOOGLE_OAUTH_CLIENT_ID</code> and <code>GOOGLE_OAUTH_CLIENT_SECRET</code> environment variables instead.</p>
+    <p class="muted">Heads-up: while your consent screen is in <strong>Testing</strong> status, Google expires the sign-in token after 7 days — just reconnect here when sync stops. Publishing the consent screen to <strong>Production</strong> (Audience → Publish app) avoids the weekly reconnect; the "unverified app" warning can be bypassed via Advanced for personal use. If Google shows "Access blocked", add your account as a test user under Audience first.</p>
+  </div>
+
+  <form id="connectForm" method="post">{% csrf_token %}
+    <label>Google OAuth client ID <input name="client_id" value="{{ env_client_id }}" placeholder="1234567890-abc.apps.googleusercontent.com" autocomplete="off"></label>
+    <label>Google OAuth client secret <input name="client_secret" type="password" placeholder="{% if has_env_client %}Set by environment variable{% else %}GOCSPX-...{% endif %}" autocomplete="off"></label>
+    <button class="pill-btn big" type="submit" id="connectBtn">Continue with Google</button>
+  </form>
+  <div id="codeBox" class="library-card" hidden>
+    <h2>Enter this code on Google</h2>
+    <p class="device-code" id="userCode"></p>
+    <p><a class="pill-btn" id="verifyLink" href="#" target="_blank" rel="noopener">Open Google sign-in</a></p>
+    <p class="muted" id="pollStatus">Waiting for you to approve on Google…</p>
+  </div>
+  <p class="flash" id="connectError" hidden></p>
+  {% endif %}
+</section>
+<script>
+(function(){
+  var form=document.getElementById("connectForm"); if(!form) return;
+  var csrf=document.querySelector("[name=csrfmiddlewaretoken]").value;
+  var err=document.getElementById("connectError");
+  function showError(msg){err.hidden=false;err.textContent=msg}
+  form.addEventListener("submit",function(e){
+    e.preventDefault(); err.hidden=true;
+    document.getElementById("connectBtn").disabled=true;
+    fetch("{% url 'google_connect' %}",{method:"POST",headers:{"X-CSRFToken":csrf},body:new FormData(form)})
+      .then(function(r){return r.text().then(function(tx){try{return JSON.parse(tx)}catch(e){return {error:"Server error ("+r.status+"). Please try again."}}})}).then(function(d){
+        if(d.error){showError(d.error);document.getElementById("connectBtn").disabled=false;return}
+        document.getElementById("codeBox").hidden=false;
+        document.getElementById("userCode").textContent=d.user_code;
+        var link=document.getElementById("verifyLink"); link.href=d.verification_url;
+        var interval=(d.interval||5)*1000;
+        var timer=setInterval(function(){
+          fetch("{% url 'google_poll' %}",{method:"POST",headers:{"X-CSRFToken":csrf}})
+            .then(function(r){return r.text().then(function(tx){try{return JSON.parse(tx)}catch(e){return {error:"Server error ("+r.status+"). Please try again."}}})}).then(function(p){
+              if(p.status==="ok"){clearInterval(timer);document.getElementById("pollStatus").textContent="Connected! Syncing your library…";location.href=p.redirect||"/library/"}
+              else if(p.error){clearInterval(timer);showError(p.error);document.getElementById("connectBtn").disabled=false}
+            }).catch(function(){});
+        },interval);
+      }).catch(function(){showError("Could not reach Wave's server. Try again.");document.getElementById("connectBtn").disabled=false});
+  });
+})();
+</script>
+{% endblock %}

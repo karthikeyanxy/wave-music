@@ -1,0 +1,21 @@
+{% extends "music/base.html" %}
+{% block title %}{{ playlist.title }} - Wave{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'explore' %}">&#8592; Back</a>
+<section class="detail-head">
+  <div class="detail-cover {{ playlist.cover_class }}">{% if playlist.tag %}<small>{{ playlist.tag }}</small>{% endif %}<strong>{{ playlist.cover_text|default:playlist.title }}</strong></div>
+  <div class="detail-meta">
+    <p class="eyebrow">Playlist</p>
+    <h1>{{ playlist.title }}</h1>
+    <p class="muted">{{ playlist.description }}</p>
+    <p class="muted">Playlist &middot; {{ songs|length }} Tracks &middot; {{ playlist.total_label }}</p>
+    <div class="detail-actions">
+      <button class="pill-btn big" data-play-all data-target="playlistQueue">&#9654; Play</button>
+      <button class="ghost-btn big" data-shuffle data-target="playlistQueue">Shuffle</button>
+    </div>
+  </div>
+</section>
+<div id="playlistQueue" data-queue>
+  {% for song in songs %}{% include "music/_song_row.html" with rank=forloop.counter %}{% empty %}<p class="muted">This playlist is empty.</p>{% endfor %}
+</div>
+{% endblock %}

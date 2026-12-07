@@ -1,0 +1,20 @@
+{% extends "music/base.html" %}
+{% block title %}{{ header.title|default:"YouTube Music" }} - Wave{% endblock %}
+{% block content %}
+<div class="browse-head">
+  {% if header.thumbnail %}<img class="browse-cover" src="{{ header.thumbnail }}" alt="">{% endif %}
+  <div>
+    <h1 class="page-title">{{ header.title|default:"YouTube Music" }}</h1>
+    {% if header.subtitle %}<p class="muted">{{ header.subtitle }}</p>{% endif %}
+    {% if header.description %}<p class="muted">{{ header.description|truncatewords:40 }}</p>{% endif %}
+    {% if tracks %}<button class="pill-btn" data-play-all data-target="browseQueue">&#9654; Play</button>{% endif %}
+  </div>
+</div>
+{% if tracks %}
+<div id="browseQueue" data-queue>
+  {% for item in tracks %}{% include "music/_live_song_row.html" %}{% endfor %}
+</div>
+{% endif %}
+{% for shelf in shelves %}{% include "music/_shelf.html" with queue_id=forloop.counter|stringformat:"s" %}{% endfor %}
+{% if not tracks and not shelves %}<p class="muted">Nothing playable came back for this page. Try Explore or Search instead.</p>{% endif %}
+{% endblock %}

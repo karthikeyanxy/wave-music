@@ -1,0 +1,36 @@
+{% extends "music/base.html" %}
+{% block title %}Import from YouTube - Wave{% endblock %}
+{% block content %}
+<h1 class="page-title">Import from YouTube Music</h1>
+<p class="muted">Wave acts as the client: it searches YouTube Music, saves the songs into your catalogue, and plays them through YouTube's official embed player. Imported songs keep their YouTube cover art.</p>
+<form method="post" class="library-card">
+  {% csrf_token %}
+  <label>Search or paste a link <input type="text" name="query" placeholder="Song name, or paste a music.youtube.com link" required style="width:100%;background:#000;border:1px solid var(--line);border-radius:12px;color:#fff;padding:.75rem .9rem;margin:.4rem 0 1rem"></label>
+  <div style="display:flex;gap:.8rem;flex-wrap:wrap;align-items:end">
+    <label>Source
+      <select name="source" style="display:block;background:#000;color:#fff;border:1px solid var(--line);border-radius:10px;padding:.6rem;margin-top:.35rem">
+        <option value="link">Paste a YouTube / YT Music link (easiest)</option>
+        <option value="ytmusic">YouTube Music search (no key needed)</option>
+        <option value="dataapi">YouTube Data API (official)</option>
+      </select>
+    </label>
+    <label>Mood
+      <select name="mood" style="display:block;background:#000;color:#fff;border:1px solid var(--line);border-radius:10px;padding:.6rem;margin-top:.35rem">
+        {% for slug, label, css, sub in moods %}<option value="{{ slug }}">{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>How many
+      <input type="number" name="limit" value="10" min="1" max="25" style="display:block;background:#000;color:#fff;border:1px solid var(--line);border-radius:10px;padding:.6rem;margin-top:.35rem;width:90px">
+    </label>
+    <button class="pill-btn" type="submit">Search &amp; import</button>
+  </div>
+  <p class="muted" style="margin-top:1rem">Official Data API key: {% if api_key_configured %}<strong style="color:#7ee2a8">configured</strong>{% else %}not configured - the YouTube Music source works without one. To add a key, set the <code>YOUTUBE_API_KEY</code> environment variable (see README).{% endif %}</p>
+</form>
+{% if results %}
+<h2>Imported</h2>
+<div class="library-card">
+  {% for r in results %}<p><strong>{{ r.title }}</strong> - {{ r.artist }} <span class="muted">({{ r.youtube_id }})</span></p>{% endfor %}
+</div>
+{% endif %}
+<p class="muted">Prefer the terminal? <code>python manage.py import_youtube "Olivia Rodrigo" --mood party --limit 10</code></p>
+{% endblock %}

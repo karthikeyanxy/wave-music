@@ -1,0 +1,24 @@
+<div class="song-row" data-song-id="yt-{{ item.video_id }}" data-title="{{ item.title }}" data-artist="{{ item.artist }}" data-duration="{{ item.duration_seconds }}" data-bpm="100" data-root="57" data-scale="major" data-cover="c-violet" data-initials="{{ item.title|slice:":1" }}" data-audio="" data-youtube="{{ item.video_id }}" data-thumb="{{ item.thumbnail }}">
+  <button class="cover-thumb c-violet" data-play aria-label="Play {{ item.title }}">{% if item.thumbnail %}<img src="{{ item.thumbnail }}" alt="" loading="lazy">{% else %}<span>{{ item.title|slice:":1" }}</span>{% endif %}<i class="thumb-play">&#9654;</i></button>
+  <div class="song-meta">
+    <strong>{{ item.title }}</strong>
+    <span>{% if item.artist_id %}<a href="{% url 'browse_page' item.artist_id %}">{{ item.artist }}</a>{% else %}{{ item.artist }}{% endif %}</span>
+  </div>
+  <span class="yt-badge">YT Music</span>
+  <span class="song-duration">{{ item.duration_text }}</span>
+  <button class="row-btn like-btn {% if item.video_id in liked_video_ids %}liked{% endif %}" data-like-yt="{{ item.video_id }}" data-title="{{ item.title }}" data-artist="{{ item.artist }}" data-duration-text="{{ item.duration_text }}" data-thumb="{{ item.thumbnail }}" aria-label="Like {{ item.title }}">{% if item.video_id in liked_video_ids %}&#9829;{% else %}&#9825;{% endif %}</button>
+  <details class="add-menu">
+    <summary aria-label="More actions">+</summary>
+    <div class="add-pop">
+      <button type="button" data-queue-next>Play next</button>
+      <button type="button" data-queue-add>Add to queue</button>
+      <a href="{% url 'download_track' item.video_id %}?title={{ item.title|urlencode }}">Download</a>
+      {% if user.is_authenticated %}
+      {% for p in user_playlists %}
+      <form method="post" action="{% url 'add_to_playlist_yt' %}">{% csrf_token %}<input type="hidden" name="playlist_id" value="{{ p.id }}"><input type="hidden" name="video_id" value="{{ item.video_id }}"><input type="hidden" name="title" value="{{ item.title }}"><input type="hidden" name="artist" value="{{ item.artist }}"><input type="hidden" name="duration_text" value="{{ item.duration_text }}"><input type="hidden" name="thumbnail" value="{{ item.thumbnail }}"><input type="hidden" name="next" value="{{ request.path }}"><button type="submit">{{ p.title }}</button></form>
+      {% empty %}<a href="{% url 'library' %}">Create a playlist</a>{% endfor %}
+      {% else %}<a href="{% url 'login' %}">Log in to add to a playlist</a>{% endif %}
+      {% if ytm_playlists %}<p class="add-pop-head">YouTube Music playlists</p>{% for p in ytm_playlists %}<form method="post" action="{% url 'add_to_ytm_playlist' %}">{% csrf_token %}<input type="hidden" name="ytm_playlist_id" value="{{ p.playlist_id }}"><input type="hidden" name="video_id" value="{{ item.video_id }}"><input type="hidden" name="next" value="{{ request.path }}"><button type="submit">{{ p.title }}</button></form>{% endfor %}{% endif %}
+    </div>
+  </details>
+</div>

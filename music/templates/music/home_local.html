@@ -1,0 +1,69 @@
+{% extends "music/base.html" %}
+{% block title %}Wave - Home{% endblock %}
+{% block content %}
+<p class="offline-note">Offline catalogue - seeded songs and your MP3 uploads. <a href="{% url 'home' %}">Back to live YouTube Music home</a></p>
+<section class="hero">
+  <h1>Good evening</h1>
+  <p>Your music, videos and playlists - built from your template.</p>
+  <div class="chips"><a class="chip active" href="{% url 'home' %}">All</a><a class="chip" href="{% url 'explore' %}">Moods</a><a class="chip" href="{% url 'search' %}">Search</a>{% if hitlist %}<a class="chip" href="{% url 'playlist_detail' hitlist.slug %}">The Hit List</a>{% endif %}</div>
+</section>
+
+<section>
+  <div class="section-head"><h2>Music videos</h2><a href="{% url 'search' %}?type=songs">See all</a></div>
+  <div class="video-row" data-queue>
+    {% for song in videos %}
+    <article class="video-card" data-song-id="{{ song.id }}" data-title="{{ song.title }}" data-artist="{{ song.artist.name }}" data-duration="{{ song.duration_seconds }}" data-bpm="{{ song.bpm }}" data-root="{{ song.root_note }}" data-scale="{{ song.scale_type }}" data-cover="{{ song.cover_class }}" data-initials="{{ song.cover_initials }}" data-audio="{% if song.audio_file %}{{ song.audio_file.url }}{% endif %}" data-youtube="{{ song.youtube_id }}" data-thumb="{{ song.thumbnail_url }}">
+      <button class="video-cover {{ song.cover_class }}" data-play aria-label="Play {{ song.title }}">{% if song.thumbnail_url %}<img class="video-img" src="{{ song.thumbnail_url }}" alt="" loading="lazy">{% else %}<span class="video-cover-text">{{ song.cover_initials }}</span>{% endif %}<i class="big-play">&#9654;</i></button>
+      <strong>{{ song.title }}</strong>
+      <span>{{ song.artist.name }} &middot; {{ song.views_label }} views</span>
+      <span>{{ song.duration_label }}</span>
+    </article>
+    {% empty %}<p class="muted">No videos yet. Run the seed command from the README.</p>{% endfor %}
+  </div>
+</section>
+
+{% if hitlist %}
+<section class="featured">
+  <a class="featured-cover c-hitlist" href="{% url 'playlist_detail' hitlist.slug %}"><small>{{ hitlist.tag }}</small><strong>THE<br>HIT<br>LIST</strong></a>
+  <div>
+    <p class="eyebrow">Featured playlist</p>
+    <h2>{{ hitlist.title }}</h2>
+    <p class="muted">{{ hitlist.description }}</p>
+    <p class="muted">Playlist &middot; {{ hitlist.ordered_songs|length }} Tracks &middot; {{ hitlist.total_label }}</p>
+    <a class="pill-btn" href="{% url 'playlist_detail' hitlist.slug %}">&#9654; Open playlist</a>
+  </div>
+</section>
+{% endif %}
+
+<section>
+  <div class="section-head"><h2>New albums &amp; singles</h2><a href="{% url 'explore' %}">Explore</a></div>
+  <div class="album-grid">
+    {% for album in new_albums %}
+    <a class="album-card" href="{% url 'album_detail' album.slug %}">
+      <span class="album-cover {{ album.cover_class }}"><strong>{{ album.cover_text|default:album.title }}</strong></span>
+      <strong>{{ album.title }}</strong>
+      <span>Album &middot; {{ album.artist.name }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section>
+  <div class="section-head"><h2>Trending</h2><a href="{% url 'search' %}">More</a></div>
+  <div data-queue>
+    {% for song in trending %}{% include "music/_song_row.html" with rank=forloop.counter %}{% endfor %}
+  </div>
+</section>
+
+<section>
+  <div class="section-head"><h2>Playlists for you</h2><a href="{% url 'explore' %}">See all</a></div>
+  <div class="album-grid">
+    {% for p in playlists %}
+    <a class="album-card" href="{% url 'playlist_detail' p.slug %}">
+      <span class="album-cover {{ p.cover_class }}"><strong>{{ p.cover_text|default:p.title }}</strong></span>
+      <strong>{{ p.title }}</strong><span>{{ p.description }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

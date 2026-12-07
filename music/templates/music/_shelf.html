@@ -1,0 +1,9 @@
+<section>
+  <div class="section-head"><h2>{{ shelf.title }}</h2>{% if shelf.has_songs %}<button class="pill-btn small" data-play-all data-target="{{ queue_id }}">&#9654; Play</button>{% endif %}</div>
+  <div id="{{ queue_id }}" data-queue>
+    {% for item in shelf.items %}{% if item.video_id %}{% include "music/_live_song_row.html" %}{% endif %}{% endfor %}
+  </div>
+  <div class="album-grid">
+    {% for item in shelf.items %}{% if item.browse_id and not item.video_id %}{% include "music/_live_card.html" %}{% endif %}{% endfor %}
+  </div>
+</section>

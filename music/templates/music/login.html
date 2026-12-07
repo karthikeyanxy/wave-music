@@ -1,0 +1,16 @@
+{% extends "music/base.html" %}
+{% block title %}Log in - Wave{% endblock %}
+{% block content %}
+<section class="auth-card">
+  <h1>Log in</h1><p class="muted">Your likes and playlists are saved to your account.</p>
+  <form method="post">{% csrf_token %}{{ form.non_field_errors }}
+    <label>Username {{ form.username }}</label>
+    <label>Password {{ form.password }}</label>
+    <button class="pill-btn big" type="submit">Log in</button>
+  </form>
+  <p class="auth-sep">or</p>
+  <p><a class="pill-btn big google-btn" href="{% url 'google_connect' %}">Continue with Google</a></p>
+  <p class="muted">Signs you in and syncs your YouTube Music library.</p>
+  <p class="muted">New here? <a href="{% url 'register' %}">Create an account</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,4 @@
+<a class="album-card" href="{% url 'browse_page' item.browse_id %}{% if item.params %}?params={{ item.params|urlencode }}{% endif %}">
+  <span class="album-cover c-violet live-cover">{% if item.thumbnail %}<img src="{{ item.thumbnail }}" alt="" loading="lazy">{% else %}<strong>{{ item.title }}</strong>{% endif %}</span>
+  <strong>{{ item.title }}</strong><span>{{ item.subtitle|default:item.artist }}</span>
+</a>

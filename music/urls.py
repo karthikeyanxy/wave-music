@@ -1,0 +1,31 @@
+from django.urls import path
+from django.contrib.auth import views as auth_views
+from . import views
+urlpatterns = [
+    path("", views.home, name="home"),
+    path("explore/", views.explore, name="explore"),
+    path("mood/<slug:slug>/", views.mood_detail, name="mood_detail"),
+    path("playlist/<slug:slug>/", views.playlist_detail, name="playlist_detail"),
+    path("album/<slug:slug>/", views.album_detail, name="album_detail"),
+    path("search/", views.search, name="search"),
+    path("library/", views.library, name="library"),
+    path("like/<int:song_id>/", views.toggle_like, name="toggle_like"),
+    path("add-to-playlist/", views.add_to_playlist, name="add_to_playlist"),
+    path("import/youtube/", views.import_youtube_page, name="import_youtube"),
+    path("offline/", views.home_local, name="home_local"),
+    path("browse/<str:browse_id>/", views.browse_page, name="browse_page"),
+    path("api/stream/<str:video_id>/", views.stream_proxy, name="stream_proxy"),
+    path("api/radio/<str:video_id>/", views.radio_api, name="radio_api"),
+    path("api/lyrics/<str:video_id>/", views.lyrics_api, name="lyrics_api"),
+    path("api/download/<str:video_id>/", views.download_track, name="download_track"),
+    path("api/like/yt/", views.like_yt, name="like_yt"),
+    path("add-to-playlist-yt/", views.add_to_playlist_yt, name="add_to_playlist_yt"),
+    path("connect/google/", views.google_connect, name="google_connect"),
+    path("connect/google/poll/", views.google_poll, name="google_poll"),
+    path("connect/google/sync/", views.ytm_sync_now, name="ytm_sync_now"),
+    path("connect/google/disconnect/", views.ytm_disconnect, name="ytm_disconnect"),
+    path("add-to-ytm-playlist/", views.add_to_ytm_playlist, name="add_to_ytm_playlist"),
+    path("register/", views.register, name="register"),
+    path("login/", auth_views.LoginView.as_view(template_name="music/login.html"), name="login"),
+    path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+]

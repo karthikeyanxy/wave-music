@@ -1,0 +1,27 @@
+{% extends "music/base.html" %}
+{% block title %}Search - Wave{% endblock %}
+{% block content %}
+<h1 class="page-title">Search</h1>
+<form class="search-form" method="get" action="{% url 'search' %}">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search YouTube Music: songs, artists, albums" autofocus>
+  <button class="pill-btn" type="submit">Search</button>
+</form>
+{% if live %}
+  {% for shelf in groups %}{% include "music/_shelf.html" with queue_id=forloop.counter|stringformat:"s" %}{% empty %}<p class="muted">No results for "{{ q }}".</p>{% endfor %}
+{% else %}
+<div class="chips">
+  <a class="chip {% if kind == 'all' %}active{% endif %}" href="{% url 'search' %}?q={{ q }}&type=all">All</a>
+  <a class="chip {% if kind == 'songs' %}active{% endif %}" href="{% url 'search' %}?q={{ q }}&type=songs">Songs</a>
+  <a class="chip {% if kind == 'albums' %}active{% endif %}" href="{% url 'search' %}?q={{ q }}&type=albums">Albums</a>
+  <a class="chip {% if kind == 'playlists' %}active{% endif %}" href="{% url 'search' %}?q={{ q }}&type=playlists">Playlists</a>
+</div>
+{% if q %}
+  {% if songs %}<h2>Songs</h2><div data-queue>{% for song in songs %}{% include "music/_song_row.html" %}{% endfor %}</div>{% endif %}
+  {% if albums %}<h2>Albums</h2><div class="album-grid">{% for album in albums %}<a class="album-card" href="{% url 'album_detail' album.slug %}"><span class="album-cover {{ album.cover_class }}"><strong>{{ album.cover_text|default:album.title }}</strong></span><strong>{{ album.title }}</strong><span>{{ album.artist.name }}</span></a>{% endfor %}</div>{% endif %}
+  {% if playlists %}<h2>Playlists</h2><div class="album-grid">{% for p in playlists %}<a class="album-card" href="{% url 'playlist_detail' p.slug %}"><span class="album-cover {{ p.cover_class }}"><strong>{{ p.cover_text|default:p.title }}</strong></span><strong>{{ p.title }}</strong><span>{{ p.description }}</span></a>{% endfor %}</div>{% endif %}
+  {% if not songs and not albums and not playlists %}<p class="muted">No offline results for "{{ q }}".</p>{% endif %}
+{% else %}
+  <p class="muted">Try searching: Olivia Rodrigo, Arijit Singh, lofi beats, Jailer.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

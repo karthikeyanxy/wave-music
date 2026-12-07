@@ -1,0 +1,17 @@
+{% extends "music/base.html" %}
+{% block title %}Sign up - Wave{% endblock %}
+{% block content %}
+<section class="auth-card">
+  <h1>Create account</h1><p class="muted">Save liked songs and build your own playlists.</p>
+  <form method="post">{% csrf_token %}{{ form.non_field_errors }}
+    <label>Username {{ form.username }}{{ form.username.errors }}</label>
+    <label>Email {{ form.email }}{{ form.email.errors }}</label>
+    <label>Password {{ form.password1 }}{{ form.password1.errors }}</label>
+    <label>Confirm password {{ form.password2 }}{{ form.password2.errors }}</label>
+    <button class="pill-btn big" type="submit">Sign up</button>
+  </form>
+  <p class="auth-sep">or</p>
+  <p><a class="pill-btn big google-btn" href="{% url 'google_connect' %}">Continue with Google</a></p>
+  <p class="muted">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+</section>
+{% endblock %}

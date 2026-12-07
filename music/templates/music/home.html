@@ -1,0 +1,8 @@
+{% extends "music/base.html" %}
+{% block title %}Wave - YouTube Music client{% endblock %}
+{% block content %}
+<h1 class="page-title">Home</h1>
+<p class="muted">Live from YouTube Music. Press play on anything - no songs to add by hand.</p>
+{% if hitlist %}<p><a class="pill-btn" href="{% url 'playlist_detail' hitlist.slug %}">&#9654; The Hit List</a> <a class="pill-btn ghost" href="{% url 'home_local' %}">Offline catalogue</a></p>{% endif %}
+{% for shelf in sections %}{% include "music/_shelf.html" with queue_id=forloop.counter|stringformat:"s" %}{% endfor %}
+{% endblock %}

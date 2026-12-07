@@ -1,0 +1,29 @@
+{% extends "music/base.html" %}
+{% block title %}Explore - Wave{% endblock %}
+{% block content %}
+<h1 class="page-title">Explore</h1>
+{% if live %}
+<p class="muted">Moods, genres and charts from YouTube Music.</p>
+<div class="mood-btns">
+  {% for mood in moods %}<a class="mood-btn" href="{% url 'browse_page' mood.browse_id %}?params={{ mood.params|urlencode }}&title={{ mood.title|urlencode }}">{{ mood.title }}</a>{% endfor %}
+</div>
+{% for shelf in shelves %}{% include "music/_shelf.html" with queue_id=forloop.counter|stringformat:"s" %}{% endfor %}
+{% else %}
+<p class="muted">YouTube Music is unreachable right now, so here are your offline moods.</p>
+<div class="mood-grid">
+  {% for mood in moods %}
+  <a class="mood-tile {{ mood.css }}" href="{% url 'mood_detail' mood.slug %}">
+    <strong>{{ mood.label }}</strong><span>{{ mood.sub }}</span><small>{{ mood.count }} songs</small>
+  </a>
+  {% endfor %}
+</div>
+<section>
+  <div class="section-head"><h2>Playlists</h2></div>
+  <div class="album-grid">
+    {% for p in playlists %}
+    <a class="album-card" href="{% url 'playlist_detail' p.slug %}"><span class="album-cover {{ p.cover_class }}"><strong>{{ p.cover_text|default:p.title }}</strong></span><strong>{{ p.title }}</strong><span>{{ p.description }}</span></a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

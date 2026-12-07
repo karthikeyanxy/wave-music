@@ -1,0 +1,17 @@
+{% extends "music/base.html" %}
+{% block title %}{{ album.title }} - Wave{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'home' %}">&#8592; Back</a>
+<section class="detail-head">
+  <div class="detail-cover {{ album.cover_class }}"><strong>{{ album.cover_text|default:album.title }}</strong></div>
+  <div class="detail-meta">
+    <p class="eyebrow">Album &middot; {{ album.year }}</p>
+    <h1>{{ album.title }}</h1>
+    <p class="muted">{{ album.artist.name }} &middot; {{ songs|length }} songs</p>
+    <div class="detail-actions"><button class="pill-btn big" data-play-all data-target="albumQueue">&#9654; Play</button><button class="ghost-btn big" data-shuffle data-target="albumQueue">Shuffle</button></div>
+  </div>
+</section>
+<div id="albumQueue" data-queue>
+  {% for song in songs %}{% include "music/_song_row.html" with rank=forloop.counter %}{% empty %}<p class="muted">No songs in this album yet.</p>{% endfor %}
+</div>
+{% endblock %}
